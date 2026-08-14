@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Innvandringsindeksen – innvandrere og boligmarkedet</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#fafafa; --card:#fff; --border:#e8e8e8; --txt:#1a1a2e; --muted:#6b7280;
+    --accent:#1e3a5f; --g1:#d62839; --g2:#e9963e; --g3:#2a9d8f; --soft:#f3f4f6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;background:var(--bg);color:var(--txt);line-height:1.55}
+  .wrap{max-width:1240px;margin:0 auto;padding:32px 24px 80px}
+  header h1{font-size:30px;font-weight:700;letter-spacing:-.5px}
+  header p.sub{color:var(--muted);margin-top:6px;max-width:860px;font-size:15px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:26px 0}
+  .kcard{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px}
+  .kcard .v{font-size:24px;font-weight:700;color:var(--accent)}
+  .kcard .l{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;margin-bottom:22px}
+  .panel h2{font-size:17px;margin-bottom:14px;font-weight:650}
+  .panel h2 .hint{font-size:12.5px;color:var(--muted);font-weight:400;margin-left:8px}
+  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
+  .ctrl label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+  .ctrl .val{color:var(--accent);font-weight:700}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .chk{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-top:8px}
+  .chk input{width:16px;height:16px;accent-color:var(--accent)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  .chip{padding:7px 16px;border-radius:999px;border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:13.5px;font-weight:550;transition:.15s}
+  .chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .gchips .chip.active.g1{background:var(--g1);border-color:var(--g1)}
+  .gchips .chip.active.g2{background:var(--g2);border-color:var(--g2)}
+  .gchips .chip.active.g3{background:var(--g3);border-color:var(--g3)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);padding:8px 10px;border-bottom:2px solid var(--border);white-space:nowrap}
+  th.num,td.num{text-align:right}
+  td{padding:8px 10px;border-bottom:1px solid var(--soft);white-space:nowrap}
+  tr:hover td{background:#f6f8fb}
+  tr.all td{background:#f0f3f7;font-weight:650}
+  .bar-cell{display:flex;align-items:center;gap:8px}
+  .mini{height:8px;border-radius:4px;background:var(--accent);min-width:2px}
+  .hm td{text-align:right;font-variant-numeric:tabular-nums}
+  .chartbox{position:relative;width:100%}
+  .note{font-size:12.5px;color:var(--muted);margin-top:10px}
+  .method p,.method li{font-size:14px;color:#374151;margin-bottom:8px}
+  .method ul{padding-left:20px;margin-bottom:10px}
+  .method h3{font-size:14.5px;margin:14px 0 6px}
+  a{color:var(--accent)}
+  .tag{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--muted)}
+  .tag.hi{background:#fdf0f1;color:var(--g1)}
+  footer{margin-top:30px;font-size:12.5px;color:var(--muted)}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .top-tabs{display:flex;gap:4px;margin-bottom:28px;border-bottom:1px solid var(--border)}
+  .top-tab{padding:12px 18px;font-size:14px;font-weight:600;color:var(--muted);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s}
+  .top-tab:hover{color:var(--txt)}
+  .top-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+  @media(max-width:900px){.split{grid-template-columns:1fr}}
+  @media(max-width:700px){.wrap{padding:18px 12px 60px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top-tabs" aria-label="Indekser">
+  <a href="public/index.html" class="top-tab">Boligindeksen</a>
+  <a href="innvandringsindex.html" class="top-tab active" aria-current="page">Innvandringsindeksen</a>
+</nav>
+<header>
+  <h1>Innvandringsindeksen</h1>
+  <p class="sub">Hvem har råd til boligmarkedet – sett fra innvandrernes vanligste yrker? Samme metode som sykepleierindeksen
+  (SSB-lønn, SIFO-budsjett, utlånsforskriften), anvendt på de 18 vanligste yrkene blant innvandrere i Norge, med skille mellom
+  <b>innvandrere (førstegenerasjon)</b>, <b>norskfødte med innvandrerforeldre (andregenerasjon)</b> og <b>øvrige bosatte</b>. Tall for 1. halvår 2026.</p>
+</header>
+
+<div class="cards">
+  <div class="kcard"><div class="v">541 445</div><div class="l">innvandrere blant lønnstakerne (19,7 % av alle), 4. kv. 2025</div></div>
+  <div class="kcard"><div class="v">86 %</div><div class="l">innvandreres månedslønn som andel av øvrige bosattes (55 180 vs. 64 150 kr)</div></div>
+  <div class="kcard"><div class="v">67 %</div><div class="l">av alle renholdere er innvandrere – det mest innvandrerdominerte yrket</div></div>
+  <div class="kcard"><div class="v">+20 %</div><div class="l">lønnsvekst fra under 10 års botid (51 100 kr) til 20+ år (61 400 kr)</div></div>
+</div>
+
+<div class="panel">
+  <h2>Velg gruppe <span class="hint">– lønn estimeres per yrke for hver gruppe (se metode)</span></h2>
+  <div class="chips gchips" id="gchips"></div>
+  <div class="ctrl" id="genCtrl" style="max-width:420px;display:none">
+    <label>Lønnsnivå for andregenerasjon relativt til øvrige bosatte: <span class="val" id="vGen">97 %</span></label>
+    <input type="range" id="genf" min="0.90" max="1.10" step="0.01" value="0.97">
+    <div class="note">SSB publiserer ikke yrkeslønn for norskfødte med innvandrerforeldre. SSBs inntektsanalyser viser 95–106 % av
+    jevnaldrende uten innvandrerbakgrunn, avhengig av foreldrenes landbakgrunn (India: 121 %).</div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Forutsetninger <span class="hint">– standard = sykepleierindeksens metode</span></h2>
+  <div class="controls">
+    <div class="ctrl"><label>Boliglånsrente: <span class="val" id="vRente">5,07 %</span></label>
+      <input type="range" id="rente" min="3" max="8" step="0.01" value="5.07">
+      <div class="note">Stresstest = rente + 3 pp (min. 7 %)</div></div>
+    <div class="ctrl"><label>Studielån: <span class="val" id="vStud">217 500 kr</span></label>
+      <input type="range" id="stud" min="0" max="600000" step="12500" value="217500">
+      <div class="note">Mange innvandrere har ikke norsk studielån – sett gjerne 0</div></div>
+    <div class="ctrl"><label>Annen gjeld: <span class="val" id="vGjeld">0 kr</span></label>
+      <input type="range" id="gjeld" min="0" max="1000000" step="25000" value="0"></div>
+    <div class="ctrl"><label>Egenkapital: <span class="val" id="vEk">0 kr</span></label>
+      <input type="range" id="ek" min="0" max="2000000" step="50000" value="0">
+      <div class="chk"><input type="checkbox" id="ek10"><label for="ek10" style="margin:0;font-weight:450">Krev 10 % egenkapital (uten realkausjonist)</label></div></div>
+    <div class="ctrl"><label>Inntekt</label>
+      <div class="chk"><input type="checkbox" id="overtid"><label for="overtid" style="margin:0;font-weight:450">Inkluder overtidsgodtgjørelse (SSB-snitt per yrke)</label></div></div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Andel av omsatte boliger per yrke <span class="hint">– de vanligste innvandreryrkene. Velg område</span></h2>
+  <div class="chips" id="chips"></div>
+  <div class="chartbox" style="height:620px"><canvas id="barChart"></canvas></div>
+  <div class="note">Yrkene er sortert etter antall innvandrere i yrket. Klikk på forklaringen for å slå grupper av/på.
+  Andeler er <b>estimater</b> kalibrert mot Eiendomsverdis offisielle punkter (se metode).</div>
+</div>
+
+<div class="panel">
+  <h2>Detaljert tabell <span class="hint" id="tabHint"></span></h2>
+  <div style="overflow-x:auto">
+  <table id="mainTable">
+    <thead><tr>
+      <th>Yrke (STYRK-08, 3-siffer)</th>
+      <th class="num">Innvandrere i yrket</th>
+      <th class="num">Innvandrerandel</th>
+      <th class="num">Mnd-lønn (est. gruppe)</th>
+      <th class="num">Årsinntekt H1-26</th>
+      <th class="num">Maks lån</th>
+      <th class="num">Andel boliger</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+  </div>
+</div>
+
+<div class="split">
+  <div class="panel">
+    <h2>Kjøpekraft etter botid <span class="hint">– førstegenerasjon</span></h2>
+    <div class="chartbox" style="height:300px"><canvas id="botidChart"></canvas></div>
+    <div class="note">Gj.sn. månedslønn for innvandrere (alle yrker, 20–66 år) etter botid, SSB tab. 13976 (2025).
+    Andel = estimert andel av omsatte boliger i valgt område innenfor budsjettet.</div>
+  </div>
+  <div class="panel">
+    <h2>Kjøpekraft etter landbakgrunn <span class="hint">– førstegenerasjon</span></h2>
+    <div class="chartbox" style="height:300px"><canvas id="landChart"></canvas></div>
+    <div class="note">Gj.sn. månedslønn for innvandrere etter verdensregion, SSB tab. 13976 (2025).</div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Varmekart: yrke × område <span class="hint" id="hmHint"></span></h2>
+  <div style="overflow-x:auto"><table class="hm" id="heatTable"></table></div>
+</div>
+
+<div class="panel method">
+  <h2>Første- vs. andregenerasjon: hva vet vi?</h2>
+  <p><b>Innvandrere (førstegenerasjon)</b> er godt dekket i SSB-statistikken: de tjener i snitt 86 % av øvrige bosattes lønn
+  (55 180 vs. 64 150 kr/mnd i 2025). Gapet varierer sterkt med yrkesfelt: I akademiske yrker tjener innvandrere faktisk <i>mer</i>
+  enn øvrige (103 %), mens gapet er størst i transport/industri (85 %) og blant ledere (88 %). Lønnen stiger tydelig med botid:
+  fra 51 100 kr/mnd (under 10 år) til 61 400 kr/mnd (20+ år) – de siste tilsvarer omtrent lønnsnivået i befolkningen ellers.</p>
+  <p><b>Norskfødte med innvandrerforeldre (andregenerasjon)</b> inngår i SSBs lønnsstatistikk i kategorien «øvrige bosatte», og
+  SSB publiserer ikke månedslønn per yrke for gruppen separat. SSBs inntektsanalyser viser at de har klart høyere inntekt enn
+  foreldregenerasjonen og ligger nær jevnaldrende uten innvandrerbakgrunn: 95 % for dem med bakgrunn fra Afrika/Asia, 106 % for
+  dem med EU-bakgrunn – og hele 121 % for dem med indisk bakgrunn. Merk at gruppen er ung (mange fortsatt i utdanning), som
+  trekker gjennomsnittslønnen ned uten at det skyldes lavere lønn i samme jobb. I dashbordet modelleres gruppen som «øvrige
+  bosatte × justerbar faktor» (standard 97 %).</p>
+  <p><b>Yrkesprofilen er svært ulik:</b> Innvandrere er kraftig overrepresentert i yrkene med lavest boligkjøpekraft: renhold (67 %
+  av alle renholdere), lastebil/buss (55 %), næringsmiddelindustri (59 %), kjøkken (49 %) og bygg. Det betyr at boligmarkeds-barrieren
+  for innvandrere først og fremst er en <i>yrkes- og lønnsstruktur-effekt</i>, forsterket av et lønnsgap innenfor mange yrkesfelt.</p>
+</div>
+
+<div class="panel method">
+  <h2>Metode og forutsetninger</h2>
+  <h3>1. Yrkesutvalg og antall</h3>
+  <ul>
+    <li>De 18 vanligste yrkene (3-siffer STYRK-08) blant innvandrere, målt i antall lønnstakere 4. kvartal 2025 – <b>SSB tabell 13352</b>.
+    «Innvandrere» og «Øvrige bosatte» følger SSBs kategorier (a-ordningen). Selvstendig næringsdrivende inngår ikke.</li>
+  </ul>
+  <h3>2. Lønn per yrke og gruppe (estimat)</h3>
+  <ul>
+    <li>Basis: gjennomsnittlig månedslønn per yrke, alle lønnstakere, november 2025 (<b>SSB tab. 11418</b>).</li>
+    <li>Gruppejustering: forholdstall innvandrere/alle og øvrige/alle per hovedyrkesgruppe (1-siffer) fra <b>SSB tab. 12525</b> (2025).
+    Eksempel: innvandrere i «renholdere mv.» tjener 95,5 % av gruppesnittet; i akademiske yrker 102,7 %.</li>
+    <li>Andregenerasjon: øvrige bosatte-nivå × justerbar faktor (standard 97 %, jf. SSBs inntektsanalyser).</li>
+    <li>Fremskrevet til 1. halvår 2026 med faktor 1,0158 (som i yrkesindeksen).</li>
+  </ul>
+  <h3>3. Boligbudsjett og andel boliger</h3>
+  <ul>
+    <li>Identisk med sykepleierindeksens metode: skatt (2026-estimat), SIFO + 30 % buffer (16 379 kr/mnd), faste utgifter (5 341 kr/mnd),
+    stresstest rente + 3 pp (min. 7 %), 30 års annuitet, gjeldsgrad 5× inntekt minus gjeld, 100 % lånefinansiert.</li>
+    <li>Prisfordelinger per område: lognormal kalibrert mot Eiendomsverdis offisielle punkter fra Sykepleierindeksen H1 2026
+    (validert: treffer alle offisielle indeksverdier eksakt for sykepleierbudsjettet).</li>
+  </ul>
+  <h3>Viktige forbehold</h3>
+  <ul>
+    <li>Lønn per yrke × gruppe er et <b>estimat</b> (yrkeslønn × gruppefaktor på 1-siffernivå) – SSB publiserer ikke denne kombinasjonen direkte på 3-siffernivå.</li>
+    <li>Andregenerasjonstallene er de mest usikre; bruk glidebryteren for å se følsomheten.</li>
+    <li>Modellen ser på enslige kjøpere. Husholdninger med to inntekter kommer vesentlig bedre ut.</li>
+    <li>Andeler av boligomsetningen er modellestimater, ikke offisielle Eiendomsverdi-tall.</li>
+  </ul>
+  <h3>Kilder</h3>
+  <ul>
+    <li><a href="https://www.ssb.no/statbank/table/13352">SSB tab. 13352 – Lønnstakere etter yrke og innvandringskategori (4. kv. 2025)</a></li>
+    <li><a href="https://www.ssb.no/statbank/table/12525">SSB tab. 12525 – Månedslønn etter innvandringskategori og yrkesgruppe (2025)</a></li>
+    <li><a href="https://www.ssb.no/statbank/table/13976">SSB tab. 13976 – Månedslønn for innvandrere etter landbakgrunn og botid (2025)</a></li>
+    <li><a href="https://www.ssb.no/statbank/table/11418">SSB tab. 11418 – Yrkesfordelt månedslønn (nov. 2025)</a></li>
+    <li><a href="https://www.ssb.no/inntekt-og-forbruk/artikler-og-publikasjoner/store-inntektsforskjeller-blant-norskfodte-med-innvandrerforeldre">SSB: Store inntektsforskjeller blant norskfødte med innvandrerforeldre</a></li>
+    <li><a href="https://eiendomnorge.no/getfile.php/1321426-1786362087/Bilder/Nyheter/2026/sykepleierindeks-1halv2026-v2.pdf">Sykepleierindeksen 1. halvår 2026 (Eiendomsverdi/Eiendom Norge)</a></li>
+  </ul>
+</div>
+
+<footer>Laget 14. august 2026. Data: SSB og Eiendomsverdi AS / Eiendom Norge. Lønn per yrke × gruppe og boligandeler er estimater.</footer>
+</div>
+
+<script>
+// ---------- Data ----------
+const GROWTH = 732600/721200;
+// gruppefaktorer per 1-siffer hovedgruppe (SSB 12525, 2025): [innvandrere/alle, øvrige/alle]
+const RATIO = {
+ "0-9":[55180/62070, 64150/62070], "1":[81020/90510, 91580/90510], "2":[71540/69650, 69240/69650],
+ "3":[67230/69640, 69860/69640], "4":[49820/52110, 52740/52110], "5":[43640/44790, 45250/44790],
+ "7":[49520/51390, 52630/51390], "8":[46520/52080, 54650/52080], "9":[41740/43700, 46070/43700]
+};
+// [navn, yrkeslønn alle (nov-25), overtid, antall innvandrere, antall øvrige, hovedgruppe]
+const OCCS = [
+ ["Alle yrker", 62070, 1240, 541445, 2209035, "0-9"],
+ ["Pleiemedarbeidere (helsefagarb. mv.)", 48700, 690, 46389, 134443, "5"],
+ ["Renholdere", 42340, 460, 39556, 19145, "9"],
+ ["Butikkselgere", 42100, 230, 29203, 141271, "5"],
+ ["Barnehage- og skoleassistenter", 40810, 120, 24286, 83140, "5"],
+ ["Bygningsarbeidere", 49140, 1130, 21556, 35513, "7"],
+ ["Ingeniører", 75530, 3540, 16443, 78978, "3"],
+ ["Sykepleiere og spesialsykepleiere", 60100, 1500, 15510, 99899, "2"],
+ ["Operatører, næringsmiddelproduksjon", 45790, 3390, 14494, 10277, "8"],
+ ["Lager- og transportmedarbeidere", 52790, 2490, 13904, 41493, "4"],
+ ["Lastebil-, buss- og trikkeførere", 48460, 2740, 13748, 11163, "8"],
+ ["Servitører og bartendere", 38440, 190, 13025, 16897, "5"],
+ ["Administrasjonsrådgivere", 67330, 760, 12256, 110067, "2"],
+ ["Programvareutviklere mv.", 79480, 980, 12077, 52407, "2"],
+ ["Kokker", 43160, 670, 10839, 11284, "5"],
+ ["Grunnskole- og barnehagelærere", 56480, 270, 10280, 104807, "2"],
+ ["Kjøkkenassistenter", 38530, 280, 9767, 10117, "9"],
+ ["Mekanikere og reparatører", 51490, 3430, 8637, 36542, "7"],
+ ["Leger", 104700, 3590, 5938, 20572, "2"],
+];
+const BOTID = [["Bosatt 0–9 år",51100],["Bosatt 10–19 år",55600],["Bosatt 20+ år",61400],["Øvrige bosatte",64150]];
+const LAND = [["Norden utenom Norge",67800],["EU/EFTA før 2004",67400],["Nye EU-land etter 2004",51000],
+ ["Europa ellers",52300],["Afrika",49800],["Asia",53600],["Nord-Amerika og Oseania",72900],["Latin-Amerika og Karibia",58100]];
+// lognormal [mu, sigma] per område – kalibrert mot Sykepleierindeksen H1 2026
+const FITS = {
+ "Oslo":[15.53075,0.2601], "Asker/Bærum":[15.555,0.28888], "Bergen":[15.30334,0.22169],
+ "Trondheim":[15.1627,0.34847], "Stavanger m/omegn":[15.33923,0.22169],
+ "Tromsø":[15.33923,0.22169], "Kristiansand":[15.15933,0.47451], "Norge":[15.23725,0.33907]
+};
+const CITIES = Object.keys(FITS);
+const GROUPS = [
+ {id:"innv", label:"Innvandrere (1. generasjon)", cls:"g1", col:"#d62839"},
+ {id:"gen2", label:"Norskfødte m/innvandrerforeldre (2. gen., est.)", cls:"g2", col:"#e9963e"},
+ {id:"ovr", label:"Øvrige bosatte", cls:"g3", col:"#2a9d8f"},
+];
+
+// ---------- Modell (identisk med yrkesindeksen) ----------
+function tax(g){
+  const mf = Math.min(0.46*g, 95000), pf = 114210;
+  const alm = Math.max(0, g-mf-pf)*0.22, tr = g*0.077;
+  const br = [[226000,318000,0.017],[318000,725000,0.04],[725000,980000,0.137],[980000,1467000,0.167],[1467000,1e12,0.177]];
+  let t = 0; for (const [lo,hi,r] of br) t += Math.max(0, Math.min(g,hi)-lo)*r;
+  return alm+tr+t;
+}
+function annuity(rA){ const r=rA/12, n=360; return (1-Math.pow(1+r,-n))/r; }
+function maxLoan(gross, rente, studDebt, otherDebt){
+  const rs = Math.max(rente+0.03, 0.07);
+  const af = annuity(rs);
+  const base = gross/12 - tax(gross)/12 - 16379 - 5341;
+  const betj = base>0 ? af*base/(1 - af*0.22*rs/12) : 0;
+  const gjeld = Math.max(0, 5*gross - studDebt - otherDebt);
+  return Math.max(0, Math.min(betj,gjeld));
+}
+function normCdf(z){
+  const t = 1/(1+0.2316419*Math.abs(z));
+  const d = 0.3989423*Math.exp(-z*z/2);
+  let p = d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));
+  return z>0 ? 1-p : p;
+}
+function share(city, budget){
+  if (budget<=0) return 0;
+  const [mu,sg] = FITS[city];
+  return normCdf((Math.log(budget)-mu)/sg);
+}
+
+// ---------- State ----------
+let state = {city:"Oslo", group:"innv", genf:0.97, rente:0.0507, stud:217500, gjeld:0, ek:0, ek10:false, overtid:false};
+const fmt = n => Math.round(n).toLocaleString("nb-NO");
+const fmtP = p => (p*100).toLocaleString("nb-NO",{minimumFractionDigits:1,maximumFractionDigits:1})+" %";
+
+function wage(occ, groupId){ // estimert månedslønn for gruppe
+  const [name,ml,ot,ni,no,grp] = occ;
+  const [ri,ro] = RATIO[grp];
+  const f = groupId==="innv" ? ri : groupId==="ovr" ? ro : ro*state.genf;
+  return (ml + (state.overtid?ot:0)) * f;
+}
+function buyPower(monthly){
+  const income = monthly*12*GROWTH;
+  const loan = maxLoan(income, state.rente, state.stud, state.gjeld);
+  let buy = loan + state.ek;
+  if (state.ek10) buy = Math.min(buy, state.ek*10);
+  return {income, loan, buy};
+}
+
+function render(){
+  // ---- bar chart: alle tre grupper, per yrke (uten "Alle yrker")
+  const occs = OCCS.slice(1);
+  barChart.data.labels = occs.map(o=>o[0]);
+  GROUPS.forEach((g,gi)=>{
+    barChart.data.datasets[gi].data = occs.map(o=>+(share(state.city, buyPower(wage(o,g.id)).buy)*100).toFixed(1));
+  });
+  barChart.options.plugins.title.text = "Andel av omsatte boliger i "+state.city+" innenfor budsjett (est.), per gruppe";
+  barChart.update();
+  // ---- tabell for valgt gruppe
+  const g = state.group;
+  const tb = document.querySelector("#mainTable tbody");
+  tb.innerHTML = OCCS.map(o=>{
+    const [name,ml,ot,ni,no] = o;
+    const m = wage(o,g), r = buyPower(m);
+    const sh = share(state.city, r.buy);
+    const andel = ni/(ni+no);
+    return `<tr class="${name==='Alle yrker'?'all':''}">
+      <td>${name}</td>
+      <td class="num">${fmt(ni)}</td>
+      <td class="num"><span class="tag ${andel>0.4?'hi':''}">${fmtP(andel)}</span></td>
+      <td class="num">${fmt(m)} kr</td>
+      <td class="num">${fmt(r.income)} kr</td>
+      <td class="num">${fmt(r.loan)} kr</td>
+      <td class="num"><div class="bar-cell" style="justify-content:flex-end"><div class="mini" style="width:${Math.min(100,sh*100)}px"></div>${fmtP(sh)}</div></td>
+    </tr>`;
+  }).join("");
+  const gLabel = GROUPS.find(x=>x.id===g).label;
+  document.getElementById("tabHint").textContent = "– "+gLabel+", andel gjelder "+state.city+".";
+  // ---- botid chart
+  botidChart.data.labels = BOTID.map(b=>b[0]);
+  botidChart.data.datasets[0].data = BOTID.map(b=>+(share(state.city, buyPower(b[1]).buy)*100).toFixed(1));
+  botidChart.data.datasets[0].backgroundColor = ["#e9b6bc","#e28a94","#d62839","#2a9d8f"];
+  botidChart.options.plugins.title.text = "Andel boliger i "+state.city+" (alle yrker, etter botid)";
+  botidChart.update();
+  // ---- landbakgrunn chart
+  const ls = LAND.map(l=>[l[0], share(state.city, buyPower(l[1]).buy)]).sort((a,b)=>b[1]-a[1]);
+  landChart.data.labels = ls.map(l=>l[0]);
+  landChart.data.datasets[0].data = ls.map(l=>+(l[1]*100).toFixed(1));
+  landChart.options.plugins.title.text = "Andel boliger i "+state.city+" (alle yrker, etter landbakgrunn)";
+  landChart.update();
+  // ---- heatmap for valgt gruppe
+  const ht = document.getElementById("heatTable");
+  let html = "<thead><tr><th>Yrke</th>"+CITIES.map(c=>`<th class="num">${c.replace(" m/omegn","")}</th>`).join("")+"</tr></thead><tbody>";
+  for (const o of OCCS){
+    const r = buyPower(wage(o,g));
+    html += `<tr class="${o[0]==='Alle yrker'?'all':''}"><td>${o[0]}</td>`;
+    for (const c of CITIES){
+      const s = share(c, r.buy);
+      const col = s<=0.05 ? "#fbe9eb" : s<0.15 ? "#fdf3e7" : s<0.30 ? "#fbfaf2" : "#eaf5f3";
+      html += `<td style="background:${col}">${fmtP(s)}</td>`;
+    }
+    html += "</tr>";
+  }
+  ht.innerHTML = html+"</tbody>";
+  document.getElementById("hmHint").textContent = "– "+gLabel;
+  // ---- labels
+  document.getElementById("vRente").textContent = (state.rente*100).toLocaleString("nb-NO",{minimumFractionDigits:2})+" %";
+  document.getElementById("vStud").textContent = fmt(state.stud)+" kr";
+  document.getElementById("vGjeld").textContent = fmt(state.gjeld)+" kr";
+  document.getElementById("vEk").textContent = fmt(state.ek)+" kr";
+  document.getElementById("vGen").textContent = Math.round(state.genf*100)+" %";
+  document.getElementById("genCtrl").style.display = state.group==="gen2" ? "block" : "none";
+}
+
+// gruppe-chips
+const gBox = document.getElementById("gchips");
+GROUPS.forEach(g=>{
+  const b = document.createElement("button");
+  b.className = "chip "+(g.id===state.group?("active "+g.cls):""); b.textContent = g.label;
+  b.onclick = ()=>{ state.group=g.id;
+    document.querySelectorAll("#gchips .chip").forEach((x,i)=>{ x.className = "chip "+(GROUPS[i].id===g.id?("active "+GROUPS[i].cls):""); });
+    render(); };
+  gBox.appendChild(b);
+});
+// by-chips
+const chipBox = document.getElementById("chips");
+CITIES.forEach(c=>{
+  const b = document.createElement("button");
+  b.className = "chip"+(c===state.city?" active":""); b.textContent = c;
+  b.onclick = ()=>{ state.city=c; document.querySelectorAll("#chips .chip").forEach(x=>x.classList.toggle("active",x.textContent===c)); render(); };
+  chipBox.appendChild(b);
+});
+// sliders
+const bind = (id,key,scale)=>{ document.getElementById(id).addEventListener("input",e=>{ state[key]=+e.target.value*(scale||1); render(); }); };
+bind("rente","rente",0.01); bind("stud","stud"); bind("gjeld","gjeld"); bind("ek","ek"); bind("genf","genf");
+document.getElementById("ek10").addEventListener("change",e=>{state.ek10=e.target.checked;render();});
+document.getElementById("overtid").addEventListener("change",e=>{state.overtid=e.target.checked;render();});
+
+// charts
+const barChart = new Chart(document.getElementById("barChart"),{
+  type:"bar",
+  data:{labels:[],datasets:GROUPS.map(g=>({label:g.label,data:[],backgroundColor:g.col,borderRadius:3}))},
+  options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:"bottom",labels:{boxWidth:14,font:{size:12}}},
+      title:{display:true,text:"",font:{size:14,weight:"600"},color:"#1a1a2e"},
+      tooltip:{callbacks:{label:c=>c.dataset.label+": "+c.parsed.x.toLocaleString("nb-NO")+" %"}}},
+    scales:{x:{ticks:{callback:v=>v+" %"},grid:{color:"#f0f0f0"}},y:{ticks:{font:{size:11.5}},grid:{display:false}}}}
+});
+const botidChart = new Chart(document.getElementById("botidChart"),{
+  type:"bar",
+  data:{labels:[],datasets:[{data:[],borderRadius:4}]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},title:{display:true,text:"",font:{size:13,weight:"600"},color:"#1a1a2e"},
+      tooltip:{callbacks:{label:c=>c.parsed.y.toLocaleString("nb-NO")+" % av omsatte boliger"}}},
+    scales:{y:{ticks:{callback:v=>v+" %"},grid:{color:"#f0f0f0"}},x:{grid:{display:false},ticks:{font:{size:11}}}}}
+});
+const landChart = new Chart(document.getElementById("landChart"),{
+  type:"bar",
+  data:{labels:[],datasets:[{data:[],backgroundColor:"#1e3a5f",borderRadius:4}]},
+  options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},title:{display:true,text:"",font:{size:13,weight:"600"},color:"#1a1a2e"},
+      tooltip:{callbacks:{label:c=>c.parsed.x.toLocaleString("nb-NO")+" % av omsatte boliger"}}},
+    scales:{x:{ticks:{callback:v=>v+" %"},grid:{color:"#f0f0f0"}},y:{ticks:{font:{size:11}},grid:{display:false}}}}
+});
+render();
+</script>
+</body>
+</html>
