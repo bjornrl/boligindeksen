@@ -1,0 +1,10 @@
+[build]
+  # Static site — nothing to compile. Everything under public/ is published as-is.
+  publish = "public"
+  command = ""
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
